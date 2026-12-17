@@ -1,0 +1,330 @@
+@import "tailwindcss";
+body {
+  background: #0b1120;
+  color: #f1f5f9;
+  --panel: #151e2e;
+  --accent: #38bdf8;
+  --muted: #94a3b8;
+}
+body {
+  font:
+    14px/1.55 Inter,
+    system-ui,
+    sans-serif;
+  color: #dbe6f6;
+  font-variant-numeric: tabular-nums;
+}
+.app {
+  display: grid;
+  grid-template-columns: 235px minmax(0, 1fr);
+  min-height: 100vh;
+}
+aside,
+header,
+section,
+.metrics,
+.strip {
+  background: var(--panel);
+  border: 1px solid #27364c;
+}
+aside {
+  padding: 20px 13px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  background: #101929;
+}
+aside h1,
+aside a,
+.row,
+header,
+form,
+.strip,
+button,
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+aside h1 {
+  padding: 0 10px 28px;
+}
+aside small {
+  padding: 12px;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+aside a {
+  margin: 6px 0;
+  color: #a8bad1;
+  padding: 12px;
+  border-radius: 7px;
+  font-weight: 500;
+}
+aside a.active,
+aside a:hover {
+  background: #15344e;
+  color: #61d1ff;
+}
+footer {
+  position: absolute;
+  bottom: 24px;
+  padding: 6px;
+  font-size: 12px;
+}
+.compact {
+  grid-template-columns: 70px minmax(0, 1fr);
+}
+.compact aside :is(span, small, footer) {
+  display: none;
+}
+.work,
+fieldset,
+.grid2 > *,
+.graph > * {
+  min-width: 0;
+}
+header,
+.strip {
+  padding: 12px 24px;
+  background: #101929;
+  border-width: 0 0 1px;
+  flex-wrap: wrap;
+}
+form,
+.strip input {
+  flex: 1;
+}
+form input {
+  width: min(290px, 100%);
+  border: 0;
+}
+.strip {
+  padding-block: 8px;
+  background: #0e1626;
+  font-size: 13px;
+}
+main {
+  padding: 22px clamp(16px, 2vw, 42px);
+  max-width: 1850px;
+  margin: auto;
+}
+h1 {
+  font-size: 23px;
+  font-weight: 670;
+  letter-spacing: -0.7px;
+  color: white;
+}
+h2,
+h3 {
+  font-weight: 600;
+  font-size: 16px;
+  color: #eff6ff;
+  margin-bottom: 14px;
+}
+h3 {
+  margin-top: 12px;
+  font-size: 14px;
+}
+.row {
+  justify-content: space-between;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+section,
+.metrics {
+  padding: 18px;
+  border-radius: 10px;
+  overflow: auto;
+  margin-bottom: 16px;
+}
+.metrics {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.metrics div {
+  flex: 1;
+  min-width: 120px;
+}
+strong {
+  display: block;
+  font-size: 22px;
+  color: white;
+  margin-top: 4px;
+}
+small,
+label,
+th {
+  color: #99acc6;
+  font-size: 12px;
+}
+p {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+b,
+a,
+aside svg {
+  color: var(--accent);
+}
+a:hover {
+  text-decoration: underline;
+}
+input,
+select,
+button,
+textarea {
+  border: 1px solid #344761;
+  border-radius: 6px;
+  background: #0d1829;
+  padding: 7px 10px;
+  color: #e6f3ff;
+  font-size: 13px;
+  accent-color: var(--accent);
+}
+button {
+  display: inline-flex;
+  gap: 6px;
+  cursor: pointer;
+  background: #1c3047;
+}
+button svg {
+  width: 16px;
+  height: 16px;
+}
+button:hover,
+button.primary {
+  border-color: #38bdf8;
+  color: #60d5ff;
+  background: #113550;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+input[type="number"] {
+  width: 90px;
+}
+input[type="checkbox"] {
+  margin-right: 6px;
+}
+.tools {
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.graph {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 265px;
+  gap: 14px;
+}
+table {
+  width: 100%;
+  white-space: nowrap;
+  text-align: left;
+  font-size: 13px;
+}
+td,
+th {
+  padding: 11px 9px;
+  border-bottom: 1px solid #29384d;
+}
+tr:hover {
+  background: #1b2b42;
+}
+.risk {
+  font-size: 12px;
+  background: #ffffff08;
+  padding: 4px 7px;
+  border-radius: 5px;
+}
+.Critical {
+  color: #ff7889;
+}
+.High {
+  color: #ff9858;
+}
+.Moderate {
+  color: #ffd268;
+}
+.Low {
+  color: #5ee3b4;
+}
+.purple {
+  color: #c4a3ff;
+}
+@media (max-width: 1120px) {
+  .app {
+    grid-template-columns: 70px minmax(0, 1fr);
+  }
+  aside :is(span, small, footer) {
+    display: none;
+  }
+  .compact {
+    grid-template-columns: 225px minmax(0, 1fr);
+  }
+  .compact aside span {
+    display: inline;
+  }
+}
+@media (max-width: 880px) {
+  .graph,
+  .grid2 {
+    grid-template-columns: 1fr;
+  }
+}
+.incident {
+  border-left: 3px solid #38bdf8;
+  background: #122740;
+}
+.incident .tools {
+  margin: 0;
+  gap: 30px;
+}
+aside {
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+aside a {
+  margin: 2px 0;
+  padding: 9px 12px;
+}
+footer {
+  position: static;
+  margin-top: auto;
+}
+aside h1 {
+  padding-bottom: 15px;
+}
+.dense td,
+.dense th {
+  padding: 5px;
+}
+@media print {
+  aside,
+  header,
+  .strip,
+  .tools {
+    display: none;
+  }
+  .app {
+    display: block;
+  }
+  body,
+  section,
+  h1,
+  h2,
+  h3 {
+    color: #111;
+    background: #fff;
+  }
+  section {
+    overflow: visible;
+  }
+}
