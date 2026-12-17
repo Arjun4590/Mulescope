@@ -208,89 +208,204 @@ export function NetworkView() {
     [pattern, setPattern] = useState("All"),
     [wide, expand] = useState(true);
   const [find, search] = useState("");
-  const group = r.community[focus],
-    members = Object.keys(r.community).filter((k) => r.community[k] === group);
-  const nodes = (wide ? members : [focus, ...r.peers[focus]]).filter(
-    (k) =>
-      k === focus ||
-      (r.direct[k] >= risk && (pattern === "All" || r.factors[k][pattern])),
+  const [flow, showFlow] = useState(true);
+  const group = r.community[focus];
+  const candidates =
+    flow || !wide
+      ? [focus, ...r.peers[focus]]
+      : Object.keys(r.community).filter((id) => r.community[id] === group);
+  const allowed = new Set(
+    candidates.filter(
+      (id) =>
+        id === focus ||
+        (r.direct[id] >= risk && (pattern === "All" || r.factors[id][pattern])),
+    ),
   );
   const transfers = d.transactions.filter(
     (t) =>
-      nodes.includes(t.from) && nodes.includes(t.to) && t.value >= min * 100,
+      allowed.has(t.from) &&
+      allowed.has(t.to) &&
+      t.value >= min * 100 &&
+      (!flow || t.from === focus || t.to === focus),
   );
+  const nodes = [
+    ...new Set([focus, ...transfers.flatMap((t) => [t.from, t.to])]),
+  ];
   const edges = new Map<string, Tx[]>();
   for (const t of transfers) {
-    const k = t.from + t.to;
-    edges.set(k, [...(edges.get(k) || []), t]);
+    const key = t.from + ":" + t.to;
+    if (!edges.has(key)) edges.set(key, []);
+    edges.get(key)!.push(t);
   }
+  const pairs = [...edges.values()]
+    .map((ts) => ({
+      from: ts[0].from,
+      to: ts[0].to,
+      total: sum(ts.map((t) => t.value)),
+      count: ts.length,
+    }))
+    .sort((a, b) => b.total - a.total);
+  const incoming = pairs.filter((p) => p.to === focus),
+    outgoing = pairs.filter((p) => p.from === focus);
+  const rows = Math.max(incoming.length, outgoing.length, 3);
+  const height = flow ? rows * 86 + 24 : 440;
   useEffect(() => {
+    const el = ref.current!;
     const path = r.paths[focus].path;
+    const elements: cytoscape.ElementDefinition[] = [];
+    function node(
+      id: string,
+      account: string,
+      label: string,
+      x: number,
+      y: number,
+    ) {
+      elements.push({
+        data: { id, account, label },
+        position: { x, y },
+        classes: account === focus ? "selected-account" : "",
+      });
+    }
+    if (flow) {
+      node(focus, focus, focus + "\nSelected account", 0, 0);
+      for (const [side, list] of [
+        [-1, incoming],
+        [1, outgoing],
+      ] as const) {
+        list.forEach((pair, i) => {
+          const account = side < 0 ? pair.from : pair.to;
+          // A reciprocal counterparty appears on both sides with the same account ID.
+          const key = side + ":" + account;
+          node(
+            key,
+            account,
+            account +
+              "\n" +
+              cash(pair.total) +
+              (pair.count > 1 ? " · " + pair.count + " tx" : ""),
+            side * 230,
+            (i - (list.length - 1) / 2) * 86,
+          );
+          elements.push({
+            data: {
+              source: side < 0 ? key : focus,
+              target: side < 0 ? focus : key,
+              label: "",
+            },
+          });
+        });
+      }
+    } else {
+      nodes.forEach((id) => node(id, id, id, 0, 0));
+      pairs.forEach((p) =>
+        elements.push({
+          data: {
+            source: p.from,
+            target: p.to,
+            label: cash(p.total) + " × " + p.count,
+          },
+          classes: path.some((v, i) => v === p.from && path[i + 1] === p.to)
+            ? "context"
+            : "",
+        }),
+      );
+    }
     const graph = (cy.current = cytoscape({
-      container: ref.current!,
-      elements: [
-        ...nodes.map((id) => ({
-          data: {
-            id,
-            color:
-              id === focus
-                ? "#38bdf8"
-                : r.direct[id] >= 50
-                  ? "#fb775d"
-                  : r.direct[id] >= 25
-                    ? "#fbbf24"
-                    : "#46c6aa",
-          },
-        })),
-        ...[...edges.values()].map((ts) => ({
-          data: {
-            source: ts[0].from,
-            target: ts[0].to,
-            label: cash(sum(ts.map((t) => t.value))) + " ×" + ts.length,
-            color:
-              path.includes(ts[0].from) && path.includes(ts[0].to)
-                ? "#c4a3ff"
-                : "#53728f",
-          },
-        })),
-      ],
-      layout: { name: layout },
+      container: el,
+      elements,
+      layout: flow ? { name: "preset", fit: false } : { name: layout },
       style: [
         {
           selector: "node",
           style: {
-            label: "data(id)",
-            color: "#e2eeff",
-            "background-color": "data(color)",
-            "font-size": 12,
-            "text-margin-y": -6,
+            shape: "round-rectangle",
+            width: flow ? 160 : 92,
+            height: flow ? 62 : 42,
+            "background-color": "#ffffff",
+            "border-color": "#a3a9b0",
+            "border-width": 1.3,
+            "text-valign": "center",
+            "text-wrap": "wrap",
+            "line-height": 1.45,
+            label: "data(label)",
+            color: "#202327",
+            "font-size": flow ? 15 : 14,
+            "font-weight": 600,
+          },
+        },
+        {
+          selector: ".selected-account",
+          style: {
+            "background-color": "#ffcf50",
+            "border-color": "#d69a09",
+            "border-width": 2,
           },
         },
         {
           selector: "edge",
           style: {
-            label: "data(label)",
-            "line-color": "data(color)",
+            "line-color": "#78818b",
+            "target-arrow-color": "#59616a",
             "target-arrow-shape": "triangle",
-            "target-arrow-color": "data(color)",
-            "curve-style": "bezier",
-            width: 2,
-            "font-size": 10,
-            color: "#c3d5eb",
+            "arrow-scale": 1.3,
+            "curve-style": flow ? "straight" : "bezier",
+            width: 1.8,
+          },
+        },
+        {
+          selector: "edge.context",
+          style: {
+            "line-color": "#be8200",
+            "target-arrow-color": "#be8200",
+            width: 3,
+          },
+        },
+        {
+          selector: "edge.inspect",
+          style: {
+            label: "data(label)",
             "text-background-opacity": 1,
-            "text-background-color": "#151e2e",
+            "text-background-color": "#ffffff",
+            "text-background-padding": "5px",
+            "font-size": 14,
+            color: "#17191c",
+            width: 3,
           },
         },
       ],
     }));
-    graph.on("tap", "node", (e) => update({ focus: e.target.id() }));
+    const fit = () => {
+      graph.resize();
+      if (!flow) {
+        graph.fit(undefined, 35);
+        return;
+      }
+      const gap = Math.max(220, el.clientWidth / 3);
+      graph.nodes().forEach((n) => {
+        n.position("x", Math.sign(n.position("x")) * gap);
+      });
+      graph.viewport({
+        zoom: Math.min(1, el.clientWidth / (gap * 2 + 180)),
+        pan: { x: el.clientWidth / 2, y: el.clientHeight / 2 },
+      });
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(el);
+    graph.on("tap", "node", (e) => update({ focus: e.target.data("account") }));
+    graph.on("mouseover tap", "edge", (e) => {
+      graph.edges().removeClass("inspect");
+      e.target.addClass("inspect");
+    });
+    graph.on("mouseout", "edge", (e) => e.target.removeClass("inspect"));
     return () => {
+      observer.disconnect();
       graph.destroy();
     };
-  }, [d, focus, wide, layout, min, risk, pattern]);
+  }, [d, focus, wide, layout, min, risk, pattern, flow]);
   return (
     <>
-      <div className="tools">
+      <div className="tools network-tools">
         <input
           placeholder="Search node"
           value={find}
@@ -331,17 +446,17 @@ export function NetworkView() {
         <Field label="Min risk" value={risk} on={setRisk} max={100} />
         <Select
           label="Layout"
-          options={["breadthfirst", "circle", "grid", "cose"]}
-          value={layout}
-          on={set}
+          options={["Account flow", "breadthfirst", "circle", "grid", "cose"]}
+          value={flow ? "Account flow" : layout}
+          on={(v) => {
+            showFlow(v === "Account flow");
+            if (v !== "Account flow") set(v);
+          }}
         />
-        <button onClick={() => expand(!wide)}>
-          {wide ? "One hop" : "Expand community"}
-        </button>
         <button
           onClick={() => {
             const a = document.createElement("a");
-            a.href = cy.current!.png({ bg: "#151e2e", full: true });
+            a.href = cy.current!.png({ bg: "#ffffff", full: true, scale: 2 });
             a.download = group + ".png";
             a.click();
           }}
@@ -349,26 +464,99 @@ export function NetworkView() {
           Export PNG
         </button>
       </div>
-      <div className="graph">
-        <Panel title={group + " · Directed movement"}>
-          <small>
-            Selected cyan · High red · Moderate amber · Low green · Context
-            purple
-          </small>
-          <div ref={ref} style={{ height: 430 }} />
+      <div className="graph network">
+        <section>
+          <div className="row">
+            <h2 style={{ margin: 0 }}>{group} · Directed movement</h2>
+            <div className="view-switch">
+              <button aria-pressed={flow} onClick={() => showFlow(true)}>
+                Account flow
+              </button>
+              <button
+                aria-pressed={!flow && !wide}
+                onClick={() => {
+                  showFlow(false);
+                  expand(false);
+                }}
+              >
+                One hop
+              </button>
+              <button
+                aria-pressed={!flow && wide}
+                onClick={() => {
+                  showFlow(false);
+                  expand(true);
+                }}
+              >
+                Full community
+              </button>
+            </div>
+          </div>
+          <div className="diagram">
+            {flow && (
+              <div className="flow-headings">
+                <span>
+                  Incoming<b>{cash(sum(incoming.map((x) => x.total)))}</b>
+                </span>
+                <span>
+                  Selected account<b>{focus}</b>
+                </span>
+                <span>
+                  Outgoing<b>{cash(sum(outgoing.map((x) => x.total)))}</b>
+                </span>
+              </div>
+            )}
+            <div ref={ref} style={{ height }} />
+          </div>
           <p>
-            {nodes.length} nodes · {transfers.length} transfers ·{" "}
-            {cash(sum(transfers.map((t) => t.value)))} · Density{" "}
-            {(
-              edges.size / Math.max(1, nodes.length * (nodes.length - 1))
-            ).toFixed(2)}
+            {!transfers.length ? "No transfers match these filters. " : ""}
+            <small>
+              {flow
+                ? "Read left to right. An account on both sides sent and received funds."
+                : "Gold lines show the strongest contextual path. Hover over an arrow for totals."}{" "}
+              Select an account to investigate.
+            </small>
           </p>
-          {nodes.map((id) => (
-            <button key={id} onClick={() => update({ focus: id })}>
-              {id} <Risk n={r.direct[id]} />
-            </button>
-          ))}
-        </Panel>
+          <details className="connection-list">
+            <summary>
+              {nodes.length} accounts · {transfers.length} transfers ·{" "}
+              {cash(sum(transfers.map((t) => t.value)))} · View details
+            </summary>
+            <p>
+              Directed density{" "}
+              {(
+                edges.size / Math.max(1, nodes.length * (nodes.length - 1))
+              ).toFixed(2)}
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Transfer</th>
+                  <th>Sender</th>
+                  <th>Receiver</th>
+                  <th>Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                {transfers.map((t) => (
+                  <tr key={t.id}>
+                    <td>
+                      <Link to={"/transactions?q=" + t.id}>{t.id}</Link>
+                    </td>
+                    {[t.from, t.to].map((id) => (
+                      <td key={id}>
+                        <button onClick={() => update({ focus: id })}>
+                          {id} <Risk n={r.direct[id]} />
+                        </button>
+                      </td>
+                    ))}
+                    <td>{cash(t.value)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+        </section>
         <Panel title="Evidence inspector">
           <Profile id={focus} />
           <History compact id={focus} />
@@ -521,7 +709,7 @@ export function History({
       <Chart
         option={{
           tooltip: { trigger: "axis" },
-          legend: { textStyle: { color: "#a8bad1" } },
+          legend: { top: 0, right: 0, textStyle: { color: "#41464c" } },
           xAxis: { type: "category", data: points.map((p) => time(p.time)) },
           yAxis: [{ type: "value", max: 100 }, { type: "value" }],
           series: [

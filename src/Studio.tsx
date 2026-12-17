@@ -76,7 +76,10 @@ export function Chart({ option }: { option: echarts.EChartsOption }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const chart = echarts.init(ref.current!);
-    chart.setOption(option);
+    chart.setOption({
+      color: ["#34383f", "#e6a211", "#77808a", "#ae7632", "#505866", "#b9bfc5"],
+      ...option,
+    });
     const observer = new ResizeObserver(() => chart.resize());
     observer.observe(ref.current!);
     return () => {
@@ -114,7 +117,7 @@ function Tracer({ value }: { value: Result }) {
                   type: "sankey",
                   left: 12,
                   right: 90,
-                  label: { color: "#dbe6f6" },
+                  label: { color: "#222529" },
                   lineStyle: { color: "gradient", opacity: 0.4 },
                   data: [
                     { name: "Reported" },

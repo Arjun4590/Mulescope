@@ -340,24 +340,24 @@ export function Command() {
           <Chart
             option={{
               tooltip: { trigger: "axis" },
-              legend: { textStyle: { color: "#a8bad1" } },
+              legend: { top: 0, right: 0, textStyle: { color: "#41464c" } },
               grid: { left: 40, right: 15, bottom: 35 },
               xAxis: { type: "category", data: buckets.map((k) => k + "0") },
               yAxis: {
                 type: "value",
-                splitLine: { lineStyle: { color: "#29384d" } },
+                splitLine: { lineStyle: { color: "#e8e9eb" } },
               },
               series: [
                 {
                   name: "Observed",
                   type: "bar",
-                  itemStyle: { color: "#3198ce", borderRadius: [4, 4, 0, 0] },
+                  itemStyle: { color: "#363b42", borderRadius: [4, 4, 0, 0] },
                   data: counts.map((c) => c.length),
                 },
                 {
                   name: "High risk endpoints",
                   type: "line",
-                  itemStyle: { color: "#ffa26b" },
+                  itemStyle: { color: "#d58b00" },
                   data: counts.map(
                     (c) =>
                       c.filter(
